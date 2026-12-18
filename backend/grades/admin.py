@@ -4,19 +4,20 @@ from .models import Grade
 
 @admin.register(Grade)
 class GradeAdmin(admin.ModelAdmin):
-
     list_display = (
         'student',
         'subject',
-        'teacher',
         'score',
         'max_score',
-        'created_at',
+        'teacher',
+        'created_at'
     )
 
-    list_filter = ('subject', 'teacher')
+    list_filter = ('subject', 'teacher', 'created_at')
 
     search_fields = (
         'student__user__username',
-        'subject__name',
+        'student__user__first_name',
+        'student__user__last_name',
+        'subject__name'
     )

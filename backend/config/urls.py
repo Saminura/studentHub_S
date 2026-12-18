@@ -20,7 +20,9 @@ urlpatterns = [
     path('api/schedule/', include('schedule.urls')),
     path('api/assignments/', include('assignments.urls')),
     path('api/materials/', include('materials.urls')),
+    path('api/grades/', include('grades.urls')),
 ]
+
 
 
 if settings.DEBUG:
