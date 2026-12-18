@@ -11,6 +11,10 @@ function App() {
   const [schedules, setSchedules] = useState([])
   const [loadingSchedule, setLoadingSchedule] = useState(false)
 
+  const [materials, setMaterials] = useState([])
+  const [loadingMaterials, setLoadingMaterials] = useState(false)
+  const [materialsError, setMaterialsError] = useState('')
+
   const menuItems = [
     'Главная',
     'Расписание',
@@ -21,7 +25,7 @@ function App() {
     'Настройки',
   ]
 
-  // Загрузка заданий из Django
+  // Загрузка заданий
   useEffect(() => {
     if (activePage !== 'Задания') return
 
@@ -48,7 +52,7 @@ function App() {
     loadAssignments()
   }, [activePage])
 
-  // Загрузка расписания из Django
+  // Загрузка расписания
   useEffect(() => {
     if (activePage !== 'Расписание') return
 
@@ -72,6 +76,33 @@ function App() {
     }
 
     loadSchedule()
+  }, [activePage])
+
+  // Загрузка учебных материалов
+  useEffect(() => {
+    if (activePage !== 'Материалы') return
+
+    const loadMaterials = async () => {
+      setLoadingMaterials(true)
+      setMaterialsError('')
+
+      try {
+        const response = await fetch('/api/materials/')
+
+        if (!response.ok) {
+          throw new Error('Не удалось загрузить материалы')
+        }
+
+        const data = await response.json()
+        setMaterials(data.materials || [])
+      } catch (error) {
+        setMaterialsError(error.message)
+      } finally {
+        setLoadingMaterials(false)
+      }
+    }
+
+    loadMaterials()
   }, [activePage])
 
   const renderHome = () => (
@@ -170,7 +201,9 @@ function App() {
             <p><strong>Преподаватель:</strong> {item.teacher}</p>
             <p>
               <strong>Срок сдачи:</strong>{' '}
-              {new Date(item.deadline).toLocaleString('ru-RU')}
+              {item.deadline
+                ? new Date(item.deadline).toLocaleString('ru-RU')
+                : 'Не указан'}
             </p>
           </div>
         ))}
@@ -200,6 +233,74 @@ function App() {
           <p>Группа: {item.group}</p>
         </div>
       ))}
+    </section>
+  )
+
+  // Страница учебных материалов
+  const renderMaterials = () => (
+    <section className="materials-section">
+      <h2>📚 Учебные материалы</h2>
+      <p>Лекции, учебники и дополнительные материалы от преподавателей.</p>
+
+      {loadingMaterials && (
+        <div className="panel">
+          <p>Загрузка учебных материалов...</p>
+        </div>
+      )}
+
+      {materialsError && (
+        <div className="panel">
+          <p style={{ color: 'red' }}>{materialsError}</p>
+        </div>
+      )}
+
+      {!loadingMaterials &&
+        !materialsError &&
+        materials.length === 0 && (
+          <div className="panel">
+            <h3>📂 Материалов пока нет</h3>
+            <p>Когда преподаватели добавят материалы, они появятся здесь.</p>
+          </div>
+        )}
+
+      <div className="materials-list">
+        {materials.map((item) => (
+          <div className="panel" key={item.id}>
+            <h3>📄 {item.title}</h3>
+
+            <p>{item.description || 'Описание отсутствует.'}</p>
+
+            <p>
+              <strong>Предмет:</strong> {item.subject}
+            </p>
+
+            <p>
+              <strong>Группа:</strong> {item.group}
+            </p>
+
+            <p>
+              <strong>Преподаватель:</strong> {item.teacher}
+            </p>
+
+            <p>
+              <strong>Дата загрузки:</strong> {item.uploaded_at}
+            </p>
+
+            {item.file && (
+              <a
+                href={item.file.startsWith('http')
+                  ? item.file
+                  : `http://127.0.0.1:8000${item.file}`}
+                target="_blank"
+                rel="noreferrer"
+                className="material-link"
+              >
+                📥 Открыть / скачать материал
+              </a>
+            )}
+          </div>
+        ))}
+      </div>
     </section>
   )
 
@@ -252,7 +353,9 @@ function App() {
             ? renderAssignments()
             : activePage === 'Расписание'
               ? renderSchedule()
-              : renderOtherPage()}
+              : activePage === 'Материалы'
+                ? renderMaterials()
+                : renderOtherPage()}
       </main>
     </div>
   )
